@@ -2,6 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from './supabase'
 import Foglio from './Foglio'
 
+/** "2444 - 2403, 3672 / 2447" -> ["2444", "2403", "3672", "2447"] */
+const numeriDi = (testo) => (testo || '').split(/[\s,;/·-]+/).map((x) => x.replace(/[^\d+]/g, '')).filter(Boolean)
+
 /** rubrica dei numeri utili (reparti di consulenza, guardie, servizi), condivisa da tutti */
 export default function NumeriUtili({ chiudi, mostraToast, session }) {
   const [numeri, setNumeri] = useState(null)
@@ -63,9 +66,9 @@ export default function NumeriUtili({ chiudi, mostraToast, session }) {
             <input value={modifica.nome} onChange={(e) => setModifica({ ...modifica, nome: e.target.value })}
               placeholder="es. Medico di guardia, Dr. Bianchi, Caposala" />
           </label>
-          <label>Numero
+          <label>Numero <span className="grigio">(anche più di uno, separati da spazio o trattino)</span>
             <input value={modifica.numero} onChange={(e) => setModifica({ ...modifica, numero: e.target.value })}
-              inputMode="tel" placeholder="es. 4521" required />
+              inputMode="tel" placeholder="es. 4521 oppure 2444 - 2403" required />
           </label>
           <label>Note <span className="grigio">(facoltative)</span>
             <input value={modifica.note} onChange={(e) => setModifica({ ...modifica, note: e.target.value })}
@@ -99,10 +102,14 @@ export default function NumeriUtili({ chiudi, mostraToast, session }) {
               {!chiuso && xs.map((n) => (
                 <div key={n.id ?? `${n.reparto}-${n.nome}-${n.numero}`} className="voce-numero">
                   <div className="cresce" onClick={() => setModifica({ ...n, nome: n.nome || '', note: n.note || '' })}>
-                    <span className="chi">{n.nome || '—'}</span>
+                    <span className="chi">{n.nome || 'Numeri principali'}</span>
                     {n.note && <small className="grigio">{n.note}</small>}
                   </div>
-                  <a className="numero" href={`tel:${n.numero.replace(/\s/g, '')}`}>📞 {n.numero}</a>
+                  <div className="numeri">
+                    {numeriDi(n.numero).map((x) => (
+                      <a key={x} className="numero" href={`tel:${x}`}>{x}</a>
+                    ))}
+                  </div>
                 </div>
               ))}
             </section>

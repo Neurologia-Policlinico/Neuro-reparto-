@@ -525,3 +525,8 @@ textarea.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; fon
   flex: none; text-decoration: none; font-weight: 800; font-size: 17px; letter-spacing: .5px;
   color: var(--ok); border: 1px solid var(--ok); border-radius: 999px; padding: 5px 12px; white-space: nowrap;
 }
+
+.voce-numero { align-items: flex-start; }
+.numeri { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: 58%; }
+.numero { font-size: 15px; padding: 4px 10px; }
+.numero::before { content: "📞 "; font-size: 12px; }
