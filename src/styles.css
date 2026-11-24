@@ -507,3 +507,21 @@ textarea.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; fon
 .crediti b { color: var(--text); font-weight: 600; }
 
 .dettagli-tecnici.sinistra { text-align: left; margin-top: 12px; }
+
+/* ---------- NUMERI UTILI */
+.spazio-sopra { margin-top: 10px; }
+.rubrica { display: flex; flex-direction: column; gap: 10px; margin: 14px 0 10px; }
+.gruppo-numeri { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.testa-gruppo {
+  width: 100%; text-align: left; border: 0; background: var(--primary-soft); color: var(--primary);
+  font-weight: 700; font-size: 15px; padding: 9px 12px; display: flex; align-items: center; gap: 6px;
+}
+.testa-gruppo .grigio { margin-left: auto; }
+.voce-numero { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-top: 1px solid var(--line); }
+.voce-numero .cresce { display: flex; flex-direction: column; min-width: 0; cursor: pointer; }
+.voce-numero .chi { font-size: 15px; font-weight: 600; }
+.voce-numero small { font-size: 12px; }
+.numero {
+  flex: none; text-decoration: none; font-weight: 800; font-size: 17px; letter-spacing: .5px;
+  color: var(--ok); border: 1px solid var(--ok); border-radius: 999px; padding: 5px 12px; white-space: nowrap;
+}
