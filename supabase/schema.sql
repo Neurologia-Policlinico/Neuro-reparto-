@@ -441,3 +441,20 @@ do $$ begin
   alter table public.pazienti add constraint pazienti_sesso_ck check (sesso is null or sesso in ('M', 'F'));
 exception when duplicate_object then null; end $$;
 alter table public.letti add column if not exists stanza text;   -- es. "Stanza 3"
+--  NUMERI UTILI (rubrica condivisa dei reparti di consulenza)
+-- =====================================================================
+create table if not exists public.numeri_utili (
+  id uuid primary key default gen_random_uuid(),
+  reparto text not null,                    -- es. Cardiologia, Radiologia, Laboratorio
+  nome text not null default '',            -- a chi appartiene: persona o ruolo
+  numero text not null,                     -- numero breve interno o completo
+  note text not null default '',
+  aggiornato_da uuid references auth.users(id) on delete set null,
+  aggiornato_il timestamptz not null default now()
+);
+alter table public.numeri_utili enable row level security;
+drop policy if exists "medici numeri" on public.numeri_utili;
+create policy "medici numeri" on public.numeri_utili for all to authenticated
+  using ((select public.utente_attivo())) with check ((select public.utente_attivo()));
+grant select, insert, update, delete on public.numeri_utili to authenticated;
+grant all on public.numeri_utili to service_role;

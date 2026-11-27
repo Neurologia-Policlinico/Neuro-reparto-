@@ -3,6 +3,7 @@ import { supabase, configurato } from './supabase'
 import * as push from './push'
 import Foglio from './Foglio'
 import Amministrazione from './Amministrazione'
+import NumeriUtili from './NumeriUtili'
 import { INDAGINI, èIndagine } from './indagini'
 import * as T from './tempi'
 
@@ -664,6 +665,7 @@ function Principale({ session }) {
           <span className={`stato ${live ? 'on' : ''}`} title={live ? 'Collegato in tempo reale' : 'Connessione…'}>
             {live ? 'live' : '…'}
           </span>
+          <button className="icona" aria-label="Numeri utili" onClick={() => setModale({ tipo: 'numeri' })}>📞</button>
           <button className="icona" aria-label="Cerca paziente" onClick={() => setModale({ tipo: 'cerca' })}>🔍</button>
           <button className="icona impost" aria-label="Impostazioni" onClick={() => setModale({ tipo: 'impostazioni' })}>
             ⚙︎{admin && richiesteAttesa > 0 && <span className="pallino">{richiesteAttesa}</span>}
@@ -992,6 +994,7 @@ function Modale(props) {
     case 'pacchetto': return <FormPacchetto {...props} paziente={m.paziente} letto={m.letto} iniziale={m.pacchettoId} />
     case 'gestionePacchetti': return <GestionePacchetti {...props} />
     case 'cerca': return <Cerca {...props} />
+    case 'numeri': return <NumeriUtili {...props} />
     case 'stato': return <FormStato {...props} a={m.a} paziente={m.paziente} />
     case 'admin': return <Amministrazione {...props} iniziale={m.iniziale} aggiornaConteggio={props.setRichiesteAttesa} />
     default: chiudi(); return null
