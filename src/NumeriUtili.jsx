@@ -106,9 +106,11 @@ export default function NumeriUtili({ chiudi, mostraToast, session }) {
                     {n.note && <small className="grigio">{n.note}</small>}
                   </div>
                   <div className="numeri">
-                    {numeriDi(n.numero).map((x) => (
-                      <a key={x} className="numero" href={`tel:${x}`}>{x}</a>
-                    ))}
+                    {numeriDi(n.numero).map((x) => (x.length >= 8
+                      // numero esterno completo: si può chiamare anche dal cellulare personale
+                      ? <a key={x} className="numero esterno" href={`tel:${x}`}>{x}</a>
+                      // numero breve interno: solo da leggere (funziona solo dai telefoni dell'ospedale)
+                      : <span key={x} className="numero breve">{x}</span>))}
                   </div>
                 </div>
               ))}
@@ -116,7 +118,7 @@ export default function NumeriUtili({ chiudi, mostraToast, session }) {
           )
         })}
       </div>
-      <p className="grigio piccolo">Tocca il numero per chiamare, il nome per modificarlo. La rubrica è condivisa con tutti i colleghi.</p>
+      <p className="grigio piccolo">I numeri brevi si chiamano dai telefoni interni; quelli esterni (080…, 3…) si possono chiamare toccandoli. Tocca il nome per modificare o eliminare una voce. La rubrica è condivisa con tutti i colleghi.</p>
     </Foglio>
   )
 }

@@ -557,3 +557,8 @@ textarea.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; fon
 .numeri { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: 58%; }
 .numero { font-size: 15px; padding: 4px 10px; }
 .numero::before { content: "📞 "; font-size: 12px; }
+
+/* numeri brevi: solo da leggere; esterni: chiamabili */
+.numero.breve { color: var(--text); border-color: var(--line); background: var(--bg); cursor: default; letter-spacing: 1px; }
+.numero.breve::before { content: ""; }
+.numero.esterno::before { content: "📞 "; }
