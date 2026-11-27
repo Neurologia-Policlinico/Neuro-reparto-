@@ -10,7 +10,8 @@ export default function NumeriUtili({ chiudi, mostraToast, session }) {
   const [numeri, setNumeri] = useState(null)
   const [q, setQ] = useState('')
   const [modifica, setModifica] = useState(null) // { id?, reparto, nome, numero, note }
-  const [chiusi, setChiusi] = useState(() => new Set())
+  // reparti aperti: all'inizio tutti chiusi (si vede l'elenco dei reparti); con la ricerca si aprono da soli
+  const [aperti, setAperti] = useState(() => new Set())
 
   const carica = useCallback(async () => {
     const { data, error } = await supabase.from('numeri_utili').select('*').order('reparto').order('nome')
@@ -93,10 +94,10 @@ export default function NumeriUtili({ chiudi, mostraToast, session }) {
       {numeri?.length > 0 && gruppi.length === 0 && <p className="grigio">Nessun risultato.</p>}
       <div className="rubrica">
         {gruppi.map(([rep, xs]) => {
-          const chiuso = chiusi.has(rep) && !q
+          const chiuso = !aperti.has(rep) && !q
           return (
             <section key={rep} className="gruppo-numeri">
-              <button className="testa-gruppo" onClick={() => setChiusi((s) => { const n = new Set(s); n.has(rep) ? n.delete(rep) : n.add(rep); return n })}>
+              <button className="testa-gruppo" onClick={() => setAperti((s) => { const n = new Set(s); n.has(rep) ? n.delete(rep) : n.add(rep); return n })}>
                 <span className="freccina">{chiuso ? '▸' : '▾'}</span> {rep} <span className="grigio piccolo">{xs.length}</span>
               </button>
               {!chiuso && xs.map((n) => (

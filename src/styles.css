@@ -562,3 +562,7 @@ textarea.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; fon
 .numero.breve { color: var(--text); border-color: var(--line); background: var(--bg); cursor: default; letter-spacing: 1px; }
 .numero.breve::before { content: ""; }
 .numero.esterno::before { content: "📞 "; }
+
+/* rubrica: reparti chiusi in elenco compatto */
+.rubrica { gap: 6px; }
+.gruppo-numeri .testa-gruppo { padding: 11px 12px; }
