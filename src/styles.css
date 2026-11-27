@@ -566,3 +566,19 @@ textarea.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; fon
 /* rubrica: reparti chiusi in elenco compatto */
 .rubrica { gap: 6px; }
 .gruppo-numeri .testa-gruppo { padding: 11px 12px; }
+
+/* ---------- testo ingrandito: niente nomi tagliati */
+/* il nome tiene almeno metà riga; se le icone non ci stanno, scendono sotto */
+.zoom-on .letto:not(.libero) .intest { flex-wrap: wrap; row-gap: 2px; }
+.zoom-on .letto:not(.libero) .intest .nome { flex: 1 1 45%; min-width: 45%; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: normal; line-height: 1.2; }
+.riga-titolo h1 { min-width: 0; }
+.zoom-grande .stato { font-size: 0; padding: 5px; border-radius: 50%; }
+.zoom-grande .stato.on::before { font-size: 12px; content: "●"; }
+/* appunti e consegna in anteprima: righe intere, senza mezze righe tagliate */
+/* lo spazio sotto è un bordo (non padding): così la terza riga resta nascosta */
+.note { display: block; -webkit-line-clamp: unset; line-height: 1.35; overflow: hidden;
+  padding-bottom: 0; border-bottom: 6px solid transparent; max-height: calc(1.35em * 2 + 12px); }
+.consegna.compatta .testo-consegna { display: block; -webkit-line-clamp: unset; line-height: 1.35; max-height: calc(1.35em * 2); overflow: hidden; }
+.zoom-grande .riga-titolo { gap: 4px; }
+.zoom-grande .riga-titolo .icona { min-width: 32px; }
+.zoom-grande .riga-titolo h1 { white-space: normal; line-height: 1.1; font-size: 20px; }
