@@ -507,3 +507,31 @@ textarea.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; fon
 .crediti b { color: var(--text); font-weight: 600; }
 
 .dettagli-tecnici.sinistra { text-align: left; margin-top: 12px; }
+
+/* ---------- DIMENSIONE TESTO */
+.scelta-zoom { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.zoom-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px; min-height: 58px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--card); font-size: 11px; font-weight: 600;
+}
+.zoom-btn span { font-weight: 800; line-height: 1.1; }
+.zoom-btn.attivo { border: 2px solid var(--primary); color: var(--primary); background: var(--primary-soft); }
+
+/* ---------- SESSO E STANZE */
+.sesso { font-weight: 700; }
+.sesso-M { color: #1f6fd1; } .sesso-F { color: #c2185b; }
+@media (prefers-color-scheme: dark) { .sesso-M { color: #64a8ff; } .sesso-F { color: #f48fb1; } }
+.mini.sesso-M.attivo { background: #1f6fd1; border-color: #1f6fd1; color: #fff; }
+.mini.sesso-F.attivo { background: #c2185b; border-color: #c2185b; color: #fff; }
+.stanza { display: flex; flex-direction: column; gap: 6px; }
+.senza-gruppo { display: contents; }
+.testa-stanza { display: flex; align-items: center; gap: 8px; padding: 6px 2px 0; font-size: 13px; color: var(--muted); }
+.nome-stanza { font-weight: 800; color: var(--text); font-size: 14px; text-transform: uppercase; letter-spacing: .04em; }
+.tipo-stanza { font-weight: 700; border-radius: 999px; padding: 1px 8px; font-size: 12px; }
+.t-F { color: #c2185b; background: #fce4ec; } .t-M { color: #1f6fd1; background: #e3f0ff; }
+.t-mista { color: var(--warn); background: var(--warn-soft); } .t-libera { color: var(--ok); background: transparent; border: 1px solid var(--ok); }
+.posti { margin-left: auto; }
+
+/* con il testo ingrandito le altezze a schermo intero restano entro lo schermo */
+.foglio { max-height: calc(92dvh / var(--zoom, 1)); }
+.centro, .app { min-height: calc(100dvh / var(--zoom, 1)); }

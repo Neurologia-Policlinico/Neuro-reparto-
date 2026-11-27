@@ -26,6 +26,17 @@ export const STATI = [
   { v: 'da_eseguire', nome: 'Da eseguire', icona: '🩺' },
   { v: 'da_scaricare', nome: 'Da scaricare', icona: '📥' },
 ]
+// dimensione del testo (zoom di tutta l'app), ricordata su questo dispositivo
+export const ZOOM = [
+  { v: 100, nome: 'Normale' }, { v: 115, nome: 'Grande' }, { v: 130, nome: 'Più grande' }, { v: 145, nome: 'Molto grande' },
+]
+export function applicaZoom(v) {
+  const z = Number(v) || 100
+  document.getElementById('root').style.zoom = z === 100 ? '' : String(z / 100)
+  // le altezze "a tutto schermo" vanno divise per lo zoom, altrimenti le finestre escono dallo schermo
+  document.documentElement.style.setProperty('--zoom', String(z / 100))
+}
+const SESSO = { M: { simbolo: '♂', nome: 'Uomo', plurale: 'Uomini' }, F: { simbolo: '♀', nome: 'Donna', plurale: 'Donne' } }
 const statoDi = (v) => STATI.find((x) => x.v === v)
 // riga dei crediti mostrata nel login e nelle Impostazioni
 function Crediti() {
@@ -263,6 +274,7 @@ function Principale({ session }) {
   const [io, setIo] = useState(null)                // il mio profilo
   const [richiesteAttesa, setRichiesteAttesa] = useState(0)
   const [soloMie, setSoloMie] = useState(false)
+  const [filtroSesso, setFiltroSesso] = useState(null)   // null | 'M' | 'F'
   const [filtroStato, setFiltroStato] = useState(null)   // una delle azioni di STATI, oppure null
   const [evidenzia, setEvidenzia] = useState(null)  // paziente trovato con la ricerca
   // attività con le sotto-attività aperte (ricordate su questo dispositivo)
@@ -514,10 +526,10 @@ function Principale({ session }) {
       setAttivita((xs) => xs.filter((x) => x.id !== a.id && x.parent_id !== a.id))
       esegui(supabase.from('attivita').delete().eq('id', a.id))
     },
-    async ricovera(letto, nome, note, dataRicovero) {
+    async ricovera(letto, nome, note, dataRicovero, sesso) {
       const row = {
         id: uuid(), letto_id: letto.id, reparto_id: letto.reparto_id, nome, note,
-        dimesso: false, creato_il: new Date().toISOString(), data_ricovero: dataRicovero || T.oggiLocale(),
+        dimesso: false, creato_il: new Date().toISOString(), data_ricovero: dataRicovero || T.oggiLocale(), sesso: sesso || null,
       }
       setPazienti((xs) => upsert(xs, row))
       setSchedeAperte(new Set([row.id]))
@@ -538,15 +550,15 @@ function Principale({ session }) {
       if (ok) { caricaRef.current(); mostraToast(`${p.nome} trasferito`) }
       return ok
     },
-    async aggiungiLetto(nome) {
+    async aggiungiLetto(nome, stanza = null) {
       const ordine = Math.max(0, ...letti.map((l) => l.ordine)) + 1
-      const row = { id: uuid(), reparto_id: repId, nome, ordine }
+      const row = { id: uuid(), reparto_id: repId, nome, ordine, stanza }
       setLetti((xs) => upsert(xs, row))
       return esegui(supabase.from('letti').insert(row))
     },
-    rinominaLetto(l, nome) {
-      setLetti((xs) => upsert(xs, { ...l, nome }))
-      return esegui(supabase.from('letti').update({ nome }).eq('id', l.id))
+    rinominaLetto(l, nome, stanza = l.stanza ?? null) {
+      setLetti((xs) => upsert(xs, { ...l, nome, stanza }))
+      return esegui(supabase.from('letti').update({ nome, stanza }).eq('id', l.id))
     },
     eliminaLetto(l) {
       setLetti((xs) => xs.filter((x) => x.id !== l.id))
@@ -617,6 +629,17 @@ function Principale({ session }) {
         return p && (attPerPaz[p.id] || []).some((a) => !a.fatta)
       })
     : lettiRep
+  const lettiFiltrati = filtroSesso ? lettiMostrati.filter((l) => pazPerLetto[l.id]?.sesso === filtroSesso) : lettiMostrati
+  // raggruppo per stanza (se almeno un letto del reparto ha una stanza)
+  const conStanze = lettiRep.some((l) => l.stanza)
+  const gruppiStanza = []
+  for (const l of lettiFiltrati) {
+    const k = conStanze ? (l.stanza || 'Senza stanza') : ''
+    let g = gruppiStanza.find((x) => x.k === k)
+    if (!g) gruppiStanza.push((g = { k, letti: [] }))
+    g.letti.push(l)
+  }
+  const tuttiDellaStanza = (k) => lettiRep.filter((l) => (l.stanza || 'Senza stanza') === k)
 
   if (io && (!io.attivo || (io.scadenza && io.scadenza < T.oggiLocale()))) {
     return (
@@ -666,6 +689,10 @@ function Principale({ session }) {
           ))}
           <span>{occupati}/{lettiRep.length} letti</span>
           <span className="spazio" />
+          {['M', 'F'].map((x) => (
+            <button key={x} className={`mini sesso-${x} ${filtroSesso === x ? 'attivo' : ''}`}
+              onClick={() => setFiltroSesso((v) => (v === x ? null : x))}>{SESSO[x].simbolo} {SESSO[x].plurale}</button>
+          ))}
           <button className={`mini ${soloMie ? 'attivo' : ''}`} onClick={() => setSoloMie((v) => !v)}>Mie</button>
           <button className={`mini ${soloConAttivita ? 'attivo' : ''}`} onClick={() => {
             setSoloConAttivita((v) => { store.set('soloConAttivita', v ? '0' : '1'); return !v })
@@ -683,10 +710,13 @@ function Principale({ session }) {
       ) : (
       <main className="lista">
         {!caricato && <p className="vuoto">Caricamento…</p>}
-        {caricato && lettiMostrati.length === 0 && (
+        {caricato && lettiFiltrati.length === 0 && (
           <p className="vuoto">{filtroStato ? `Nessuna attività "${statoDi(filtroStato).nome.toLowerCase()}" 🎉` : soloMie ? 'Nessuna attività assegnata a te 🎉' : soloConAttivita ? 'Nessuna attività da fare 🎉' : 'Nessun letto.'}</p>
         )}
-        {lettiMostrati.map((l) => (
+        {gruppiStanza.map((g) => (
+          <div key={g.k || 'tutti'} className={g.k ? 'stanza' : 'senza-gruppo'}>
+            {g.k && <TestaStanza nome={g.k} letti={tuttiDellaStanza(g.k)} pazPerLetto={pazPerLetto} />}
+        {g.letti.map((l) => (
           <Letto
             key={l.id}
             letto={l}
@@ -699,7 +729,9 @@ function Principale({ session }) {
             forzaAperta={soloMie || Boolean(filtroStato)}
           />
         ))}
-        {caricato && !soloConAttivita && !soloMie && !filtroStato && (
+          </div>
+        ))}
+        {caricato && !soloConAttivita && !soloMie && !filtroStato && !filtroSesso && (
           <button className="btn tratteggio" onClick={() => setModale({ tipo: 'nuovoLetto' })}>+ Aggiungi letto</button>
         )}
       </main>
@@ -743,6 +775,20 @@ function Principale({ session }) {
 }
 
 // ---------------------------------------------------------------- scheda letto
+function TestaStanza({ nome, letti, pazPerLetto }) {
+  const pz = letti.map((l) => pazPerLetto[l.id]).filter(Boolean)
+  const m = pz.filter((p) => p.sesso === 'M').length
+  const f = pz.filter((p) => p.sesso === 'F').length
+  const tipo = pz.length === 0 ? ['libera', 'Libera'] : m && f ? ['mista', '⚠ Mista'] : f ? ['F', '♀ Donne'] : m ? ['M', '♂ Uomini'] : ['', '']
+  return (
+    <div className="testa-stanza">
+      <span className="nome-stanza">{nome}</span>
+      {tipo[1] && <span className={`tipo-stanza t-${tipo[0]}`}>{tipo[1]}</span>}
+      <span className="posti">{pz.length}/{letti.length} occupati</span>
+    </div>
+  )
+}
+
 function Letto({ letto, paziente, attivita, profili, az, apri, evidenziato, forzaAperta }) {
   const [testo, setTesto] = useState('')
   const [menuIndagini, setMenuIndagini] = useState(false)
@@ -795,7 +841,7 @@ function Letto({ letto, paziente, attivita, profili, az, apri, evidenziato, forz
       <div className="intest" role="button" aria-expanded={aperta} onClick={alternaScheda}>
         <button type="button" className="num num-btn" aria-label="Modifica paziente, trasferisci o dimetti"
           onClick={(e) => { e.stopPropagation(); apri({ tipo: 'paziente', paziente, letto }) }}>{letto.nome}</button>
-        <span className="nome">{paziente.nome}</span>
+        <span className="nome">{paziente.nome}{SESSO[paziente.sesso] && <span className={`sesso sesso-${paziente.sesso}`} title={SESSO[paziente.sesso].nome}> {SESSO[paziente.sesso].simbolo}</span>}</span>
         {aperta && paziente.data_ricovero && <span className="giorno" title="Giornata di ricovero">G{T.giornoRicovero(paziente.data_ricovero)}</span>}
         {aperte > 0 && <span className="badge">{aperte}</span>}
         <span className="freccia-scheda" aria-hidden="true">{aperta ? '▾' : '▸'}</span>
@@ -955,6 +1001,7 @@ function FormPaziente({ chiudi, az, letto, paziente, reparti, repId, pacchetti =
   const [pacchettoId, setPacchettoId] = useState('')
   const [note, setNote] = useState(paziente?.note ?? '')
   const [dataRic, setDataRic] = useState(paziente?.data_ricovero ?? T.oggiLocale())
+  const [sesso, setSesso] = useState(paziente?.sesso ?? null)
   const [liberi, setLiberi] = useState(null)
   const [dest, setDest] = useState('')
 
@@ -973,8 +1020,8 @@ function FormPaziente({ chiudi, az, letto, paziente, reparti, repId, pacchetti =
   async function salva(e) {
     e.preventDefault()
     if (!nome.trim()) return
-    if (paziente) { az.modificaPaziente(paziente, { nome: nome.trim(), note, data_ricovero: dataRic || T.oggiLocale() }); return chiudi() }
-    const nuovo = await az.ricovera(letto, nome.trim(), note, dataRic)
+    if (paziente) { az.modificaPaziente(paziente, { nome: nome.trim(), note, data_ricovero: dataRic || T.oggiLocale(), sesso }); return chiudi() }
+    const nuovo = await az.ricovera(letto, nome.trim(), note, dataRic, sesso)
     if (nuovo && pacchettoId) apri({ tipo: 'pacchetto', paziente: nuovo, letto, pacchettoId })
     else chiudi()
   }
@@ -990,6 +1037,15 @@ function FormPaziente({ chiudi, az, letto, paziente, reparti, repId, pacchetti =
         <label>Paziente
           <input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Cognome Nome" autoFocus={!paziente} required />
         </label>
+        <div>
+          <div className="etichetta">Sesso</div>
+          <div className="segmenti due">
+            {['M', 'F'].map((x) => (
+              <button type="button" key={x} className={`seg ${sesso === x ? 'attivo' : ''}`}
+                onClick={() => setSesso(sesso === x ? null : x)}>{SESSO[x].simbolo} {SESSO[x].nome}</button>
+            ))}
+          </div>
+        </div>
         <label>Data di ricovero <span className="grigio">(G{T.giornoRicovero(dataRic) ?? 1} oggi)</span>
           <input type="date" value={dataRic} max={T.oggiLocale()} onChange={(e) => setDataRic(e.target.value)} />
         </label>
@@ -1040,12 +1096,14 @@ function FormLetto({ chiudi, az, letto, lettiRep, pazPerLetto }) {
     return String(nums.length ? Math.max(...nums) + 1 : 1)
   }, [lettiRep])
   const [nome, setNome] = useState(letto?.nome ?? suggerito)
+  const [stanza, setStanza] = useState(letto?.stanza ?? '')
+  const stanze = [...new Set(lettiRep.map((l) => l.stanza).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'it', { numeric: true }))
   async function salva(e) {
     e.preventDefault()
     const n = nome.trim()
     if (!n) return
-    if (letto) await az.rinominaLetto(letto, n)
-    else await az.aggiungiLetto(n)
+    if (letto) await az.rinominaLetto(letto, n, stanza.trim() || null)
+    else await az.aggiungiLetto(n, stanza.trim() || null)
     chiudi()
   }
   return (
@@ -1054,7 +1112,11 @@ function FormLetto({ chiudi, az, letto, lettiRep, pazPerLetto }) {
         <label>Nome / numero letto
           <input value={nome} onChange={(e) => setNome(e.target.value)} autoFocus required />
         </label>
-        <button className="btn primario">{letto ? 'Rinomina' : 'Aggiungi letto'}</button>
+        <label>Stanza <span className="grigio">(facoltativa, es. "Stanza 3")</span>
+          <input list="stanze-reparto" value={stanza} onChange={(e) => setStanza(e.target.value)} placeholder="es. Stanza 3" />
+          <datalist id="stanze-reparto">{stanze.map((x) => <option key={x} value={x} />)}</datalist>
+        </label>
+        <button className="btn primario">{letto ? 'Salva' : 'Aggiungi letto'}</button>
       </form>
       {letto && !pazPerLetto[letto.id] && (
         <div className="sezione">
@@ -1203,6 +1265,7 @@ function Impostazioni({ chiudi, session, profili, setProfili, reparti, mostraToa
   const [passoNotif, setPassoNotif] = useState('')
   const [erroreNotif, setErroreNotif] = useState('')
   const [perm, setPerm] = useState(push.permesso())
+  const [zoom, setZoom] = useState(() => Number(store.get('zoom')) || 100)
   const ok = push.supportato()
 
   useEffect(() => {
@@ -1258,6 +1321,18 @@ function Impostazioni({ chiudi, session, profili, setProfili, reparti, mostraToa
           </button>
         </div>
       )}
+      <div className="sezione">
+        <h3>Dimensione del testo</h3>
+        <div className="scelta-zoom">
+          {ZOOM.map((z) => (
+            <button key={z.v} type="button" className={`zoom-btn ${zoom === z.v ? 'attivo' : ''}`}
+              onClick={() => { setZoom(z.v); store.set('zoom', String(z.v)); applicaZoom(z.v) }}>
+              <span style={{ fontSize: `${14 * z.v / 100}px` }}>A</span>{z.nome}
+            </button>
+          ))}
+        </div>
+        <p className="grigio piccolo">Ingrandisce tutta l'app solo su questo telefono.</p>
+      </div>
       <div className="sezione">
         <h3>Il tuo nome</h3>
         <div className="riga-form">
