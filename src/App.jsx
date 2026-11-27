@@ -996,12 +996,14 @@ function Modale(props) {
   }
 }
 
-function FormPaziente({ chiudi, az, letto, paziente, reparti, repId, pacchetti = [], apri }) {
+function FormPaziente({ chiudi, az, letto, paziente, reparti, repId, pacchetti = [], apri, lettiRep = [] }) {
   const [nome, setNome] = useState(paziente?.nome ?? '')
   const [pacchettoId, setPacchettoId] = useState('')
   const [note, setNote] = useState(paziente?.note ?? '')
   const [dataRic, setDataRic] = useState(paziente?.data_ricovero ?? T.oggiLocale())
   const [sesso, setSesso] = useState(paziente?.sesso ?? null)
+  const [stanza, setStanza] = useState(letto?.stanza ?? '')
+  const stanzeEsistenti = [...new Set(lettiRep.map((l) => l.stanza).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'it', { numeric: true }))
   const [liberi, setLiberi] = useState(null)
   const [dest, setDest] = useState('')
 
@@ -1020,6 +1022,7 @@ function FormPaziente({ chiudi, az, letto, paziente, reparti, repId, pacchetti =
   async function salva(e) {
     e.preventDefault()
     if (!nome.trim()) return
+    if ((stanza.trim() || null) !== (letto.stanza ?? null)) az.rinominaLetto(letto, letto.nome, stanza.trim() || null)
     if (paziente) { az.modificaPaziente(paziente, { nome: nome.trim(), note, data_ricovero: dataRic || T.oggiLocale(), sesso }); return chiudi() }
     const nuovo = await az.ricovera(letto, nome.trim(), note, dataRic, sesso)
     if (nuovo && pacchettoId) apri({ tipo: 'pacchetto', paziente: nuovo, letto, pacchettoId })
@@ -1046,6 +1049,10 @@ function FormPaziente({ chiudi, az, letto, paziente, reparti, repId, pacchetti =
             ))}
           </div>
         </div>
+        <label>Stanza del letto {letto.nome} <span className="grigio">(facoltativa)</span>
+          <input list="stanze-paziente" value={stanza} onChange={(e) => setStanza(e.target.value)} placeholder="es. Stanza 3" />
+          <datalist id="stanze-paziente">{stanzeEsistenti.map((x) => <option key={x} value={x} />)}</datalist>
+        </label>
         <label>Data di ricovero <span className="grigio">(G{T.giornoRicovero(dataRic) ?? 1} oggi)</span>
           <input type="date" value={dataRic} max={T.oggiLocale()} onChange={(e) => setDataRic(e.target.value)} />
         </label>
