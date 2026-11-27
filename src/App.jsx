@@ -629,6 +629,8 @@ function Principale({ session }) {
         return p && (attPerPaz[p.id] || []).some((a) => !a.fatta)
       })
     : lettiRep
+  // i filtri ♂/♀ compaiono solo nei reparti dove almeno un paziente ha il sesso indicato
+  const usaSesso = Object.values(pazPerLetto).some((p) => p.sesso) || Boolean(filtroSesso)
   const lettiFiltrati = filtroSesso ? lettiMostrati.filter((l) => pazPerLetto[l.id]?.sesso === filtroSesso) : lettiMostrati
   // raggruppo per stanza (se almeno un letto del reparto ha una stanza)
   const conStanze = lettiRep.some((l) => l.stanza)
@@ -689,7 +691,7 @@ function Principale({ session }) {
           ))}
           <span>{occupati}/{lettiRep.length} letti</span>
           <span className="spazio" />
-          {['M', 'F'].map((x) => (
+          {usaSesso && ['M', 'F'].map((x) => (
             <button key={x} className={`mini sesso-${x} ${filtroSesso === x ? 'attivo' : ''}`}
               onClick={() => setFiltroSesso((v) => (v === x ? null : x))}>{SESSO[x].simbolo} {SESSO[x].plurale}</button>
           ))}
