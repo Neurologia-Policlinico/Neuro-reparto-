@@ -582,3 +582,6 @@ textarea.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; fon
 .zoom-grande .riga-titolo { gap: 4px; }
 .zoom-grande .riga-titolo .icona { min-width: 32px; }
 .zoom-grande .riga-titolo h1 { white-space: normal; line-height: 1.1; font-size: 20px; }
+
+.scelta-zoom { grid-template-columns: repeat(3, 1fr); }
+.zoom-btn { font-size: 13px; min-height: 64px; }

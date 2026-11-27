@@ -29,14 +29,15 @@ export const STATI = [
 ]
 // dimensione del testo (zoom di tutta l'app), ricordata su questo dispositivo
 export const ZOOM = [
-  { v: 100, nome: 'Normale' }, { v: 115, nome: 'Grande' }, { v: 130, nome: 'Più grande' }, { v: 145, nome: 'Molto grande' },
+  { v: 100, nome: 'Normale' }, { v: 125, nome: 'Grande' }, { v: 145, nome: 'Molto grande' },
 ]
 export function applicaZoom(v) {
-  const z = Number(v) || 100
+  const n = Number(v) || 100
+  const z = ZOOM.reduce((a, b) => (Math.abs(b.v - n) < Math.abs(a.v - n) ? b : a)).v
   document.getElementById('root').style.zoom = z === 100 ? '' : String(z / 100)
   // le altezze "a tutto schermo" vanno divise per lo zoom, altrimenti le finestre escono dallo schermo
   document.documentElement.style.setProperty('--zoom', String(z / 100))
-  document.documentElement.classList.toggle('zoom-grande', z >= 130)
+  document.documentElement.classList.toggle('zoom-grande', z >= 125)
   document.documentElement.classList.toggle('zoom-on', z > 100)
 }
 const SESSO = { M: { simbolo: '♂', nome: 'Uomo', plurale: 'Uomini' }, F: { simbolo: '♀', nome: 'Donna', plurale: 'Donne' } }
@@ -1279,7 +1280,10 @@ function Impostazioni({ chiudi, session, profili, setProfili, reparti, mostraToa
   const [passoNotif, setPassoNotif] = useState('')
   const [erroreNotif, setErroreNotif] = useState('')
   const [perm, setPerm] = useState(push.permesso())
-  const [zoom, setZoom] = useState(() => Number(store.get('zoom')) || 100)
+  const [zoom, setZoom] = useState(() => {
+    const n = Number(store.get('zoom')) || 100
+    return ZOOM.reduce((a, b) => (Math.abs(b.v - n) < Math.abs(a.v - n) ? b : a)).v
+  })
   const ok = push.supportato()
 
   useEffect(() => {
