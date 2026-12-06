@@ -523,14 +523,6 @@ textarea.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; fon
 @media (prefers-color-scheme: dark) { .sesso-M { color: #64a8ff; } .sesso-F { color: #f48fb1; } }
 .mini.sesso-M.attivo { background: #1f6fd1; border-color: #1f6fd1; color: #fff; }
 .mini.sesso-F.attivo { background: #c2185b; border-color: #c2185b; color: #fff; }
-.stanza { display: flex; flex-direction: column; gap: 6px; }
-.senza-gruppo { display: contents; }
-.testa-stanza { display: flex; align-items: center; gap: 8px; padding: 6px 2px 0; font-size: 13px; color: var(--muted); }
-.nome-stanza { font-weight: 800; color: var(--text); font-size: 14px; text-transform: uppercase; letter-spacing: .04em; }
-.tipo-stanza { font-weight: 700; border-radius: 999px; padding: 1px 8px; font-size: 12px; }
-.t-F { color: #c2185b; background: #fce4ec; } .t-M { color: #1f6fd1; background: #e3f0ff; }
-.t-mista { color: var(--warn); background: var(--warn-soft); } .t-libera { color: var(--ok); background: transparent; border: 1px solid var(--ok); }
-.posti { margin-left: auto; }
 
 /* con il testo ingrandito le altezze a schermo intero restano entro lo schermo */
 .foglio { max-height: calc(92dvh / var(--zoom, 1)); }

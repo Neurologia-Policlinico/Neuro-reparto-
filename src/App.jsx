@@ -554,15 +554,15 @@ function Principale({ session }) {
       if (ok) { caricaRef.current(); mostraToast(`${p.nome} trasferito`) }
       return ok
     },
-    async aggiungiLetto(nome, stanza = null) {
+    async aggiungiLetto(nome) {
       const ordine = Math.max(0, ...letti.map((l) => l.ordine)) + 1
-      const row = { id: uuid(), reparto_id: repId, nome, ordine, stanza }
+      const row = { id: uuid(), reparto_id: repId, nome, ordine }
       setLetti((xs) => upsert(xs, row))
       return esegui(supabase.from('letti').insert(row))
     },
-    rinominaLetto(l, nome, stanza = l.stanza ?? null) {
-      setLetti((xs) => upsert(xs, { ...l, nome, stanza }))
-      return esegui(supabase.from('letti').update({ nome, stanza }).eq('id', l.id))
+    rinominaLetto(l, nome) {
+      setLetti((xs) => upsert(xs, { ...l, nome }))
+      return esegui(supabase.from('letti').update({ nome }).eq('id', l.id))
     },
     eliminaLetto(l) {
       setLetti((xs) => xs.filter((x) => x.id !== l.id))
@@ -636,16 +636,6 @@ function Principale({ session }) {
   // i filtri ♂/♀ compaiono solo nei reparti dove almeno un paziente ha il sesso indicato
   const usaSesso = Object.values(pazPerLetto).some((p) => p.sesso) || Boolean(filtroSesso)
   const lettiFiltrati = filtroSesso ? lettiMostrati.filter((l) => pazPerLetto[l.id]?.sesso === filtroSesso) : lettiMostrati
-  // raggruppo per stanza (se almeno un letto del reparto ha una stanza)
-  const conStanze = lettiRep.some((l) => l.stanza)
-  const gruppiStanza = []
-  for (const l of lettiFiltrati) {
-    const k = conStanze ? (l.stanza || 'Senza stanza') : ''
-    let g = gruppiStanza.find((x) => x.k === k)
-    if (!g) gruppiStanza.push((g = { k, letti: [] }))
-    g.letti.push(l)
-  }
-  const tuttiDellaStanza = (k) => lettiRep.filter((l) => (l.stanza || 'Senza stanza') === k)
 
   if (io && (!io.attivo || (io.scadenza && io.scadenza < T.oggiLocale()))) {
     return (
@@ -720,10 +710,7 @@ function Principale({ session }) {
         {caricato && lettiFiltrati.length === 0 && (
           <p className="vuoto">{filtroStato ? `Nessuna attività "${statoDi(filtroStato).nome.toLowerCase()}" 🎉` : soloMie ? 'Nessuna attività assegnata a te 🎉' : soloConAttivita ? 'Nessuna attività da fare 🎉' : 'Nessun letto.'}</p>
         )}
-        {gruppiStanza.map((g) => (
-          <div key={g.k || 'tutti'} className={g.k ? 'stanza' : 'senza-gruppo'}>
-            {g.k && <TestaStanza nome={g.k} letti={tuttiDellaStanza(g.k)} pazPerLetto={pazPerLetto} />}
-        {g.letti.map((l) => (
+        {lettiFiltrati.map((l) => (
           <Letto
             key={l.id}
             letto={l}
@@ -735,8 +722,6 @@ function Principale({ session }) {
             evidenziato={evidenzia && pazPerLetto[l.id]?.id === evidenzia}
             forzaAperta={soloMie || Boolean(filtroStato)}
           />
-        ))}
-          </div>
         ))}
         {caricato && !soloConAttivita && !soloMie && !filtroStato && !filtroSesso && (
           <button className="btn tratteggio" onClick={() => setModale({ tipo: 'nuovoLetto' })}>+ Aggiungi letto</button>
@@ -782,20 +767,6 @@ function Principale({ session }) {
 }
 
 // ---------------------------------------------------------------- scheda letto
-function TestaStanza({ nome, letti, pazPerLetto }) {
-  const pz = letti.map((l) => pazPerLetto[l.id]).filter(Boolean)
-  const m = pz.filter((p) => p.sesso === 'M').length
-  const f = pz.filter((p) => p.sesso === 'F').length
-  const tipo = pz.length === 0 ? ['libera', 'Libera'] : m && f ? ['mista', '⚠ Mista'] : f ? ['F', '♀ Donne'] : m ? ['M', '♂ Uomini'] : ['', '']
-  return (
-    <div className="testa-stanza">
-      <span className="nome-stanza">{nome}</span>
-      {tipo[1] && <span className={`tipo-stanza t-${tipo[0]}`}>{tipo[1]}</span>}
-      <span className="posti">{pz.length}/{letti.length} occupati</span>
-    </div>
-  )
-}
-
 function Letto({ letto, paziente, attivita, profili, az, apri, evidenziato, forzaAperta }) {
   const [testo, setTesto] = useState('')
   const [menuIndagini, setMenuIndagini] = useState(false)
@@ -1004,14 +975,12 @@ function Modale(props) {
   }
 }
 
-function FormPaziente({ chiudi, az, letto, paziente, reparti, repId, pacchetti = [], apri, lettiRep = [] }) {
+function FormPaziente({ chiudi, az, letto, paziente, reparti, repId, pacchetti = [], apri }) {
   const [nome, setNome] = useState(paziente?.nome ?? '')
   const [pacchettoId, setPacchettoId] = useState('')
   const [note, setNote] = useState(paziente?.note ?? '')
   const [dataRic, setDataRic] = useState(paziente?.data_ricovero ?? T.oggiLocale())
   const [sesso, setSesso] = useState(paziente?.sesso ?? null)
-  const [stanza, setStanza] = useState(letto?.stanza ?? '')
-  const stanzeEsistenti = [...new Set(lettiRep.map((l) => l.stanza).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'it', { numeric: true }))
   const [liberi, setLiberi] = useState(null)
   const [dest, setDest] = useState('')
 
@@ -1030,7 +999,6 @@ function FormPaziente({ chiudi, az, letto, paziente, reparti, repId, pacchetti =
   async function salva(e) {
     e.preventDefault()
     if (!nome.trim()) return
-    if ((stanza.trim() || null) !== (letto.stanza ?? null)) az.rinominaLetto(letto, letto.nome, stanza.trim() || null)
     if (paziente) { az.modificaPaziente(paziente, { nome: nome.trim(), note, data_ricovero: dataRic || T.oggiLocale(), sesso }); return chiudi() }
     const nuovo = await az.ricovera(letto, nome.trim(), note, dataRic, sesso)
     if (nuovo && pacchettoId) apri({ tipo: 'pacchetto', paziente: nuovo, letto, pacchettoId })
@@ -1057,10 +1025,6 @@ function FormPaziente({ chiudi, az, letto, paziente, reparti, repId, pacchetti =
             ))}
           </div>
         </div>
-        <label>Stanza del letto {letto.nome} <span className="grigio">(facoltativa)</span>
-          <input list="stanze-paziente" value={stanza} onChange={(e) => setStanza(e.target.value)} placeholder="es. Stanza 3" />
-          <datalist id="stanze-paziente">{stanzeEsistenti.map((x) => <option key={x} value={x} />)}</datalist>
-        </label>
         <label>Data di ricovero <span className="grigio">(G{T.giornoRicovero(dataRic) ?? 1} oggi)</span>
           <input type="date" value={dataRic} max={T.oggiLocale()} onChange={(e) => setDataRic(e.target.value)} />
         </label>
@@ -1111,14 +1075,12 @@ function FormLetto({ chiudi, az, letto, lettiRep, pazPerLetto }) {
     return String(nums.length ? Math.max(...nums) + 1 : 1)
   }, [lettiRep])
   const [nome, setNome] = useState(letto?.nome ?? suggerito)
-  const [stanza, setStanza] = useState(letto?.stanza ?? '')
-  const stanze = [...new Set(lettiRep.map((l) => l.stanza).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'it', { numeric: true }))
   async function salva(e) {
     e.preventDefault()
     const n = nome.trim()
     if (!n) return
-    if (letto) await az.rinominaLetto(letto, n, stanza.trim() || null)
-    else await az.aggiungiLetto(n, stanza.trim() || null)
+    if (letto) await az.rinominaLetto(letto, n)
+    else await az.aggiungiLetto(n)
     chiudi()
   }
   return (
@@ -1127,11 +1089,7 @@ function FormLetto({ chiudi, az, letto, lettiRep, pazPerLetto }) {
         <label>Nome / numero letto
           <input value={nome} onChange={(e) => setNome(e.target.value)} autoFocus required />
         </label>
-        <label>Stanza <span className="grigio">(facoltativa, es. "Stanza 3")</span>
-          <input list="stanze-reparto" value={stanza} onChange={(e) => setStanza(e.target.value)} placeholder="es. Stanza 3" />
-          <datalist id="stanze-reparto">{stanze.map((x) => <option key={x} value={x} />)}</datalist>
-        </label>
-        <button className="btn primario">{letto ? 'Salva' : 'Aggiungi letto'}</button>
+        <button className="btn primario">{letto ? 'Rinomina' : 'Aggiungi letto'}</button>
       </form>
       {letto && !pazPerLetto[letto.id] && (
         <div className="sezione">

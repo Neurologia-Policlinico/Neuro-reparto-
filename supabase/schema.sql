@@ -434,13 +434,12 @@ grant all on all tables in schema public to service_role;
 grant all on all sequences in schema public to service_role;
 
 -- =====================================================================
---  SESSO DEL PAZIENTE E STANZA DEL LETTO
+--  SESSO DEL PAZIENTE (facoltativo)
 -- =====================================================================
 alter table public.pazienti add column if not exists sesso text;
 do $$ begin
   alter table public.pazienti add constraint pazienti_sesso_ck check (sesso is null or sesso in ('M', 'F'));
 exception when duplicate_object then null; end $$;
-alter table public.letti add column if not exists stanza text;   -- es. "Stanza 3"
 --  NUMERI UTILI (rubrica condivisa dei reparti di consulenza)
 -- =====================================================================
 create table if not exists public.numeri_utili (
